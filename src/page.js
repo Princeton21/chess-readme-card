@@ -7,11 +7,11 @@ const opt = (v, l, sel) => `<option value="${v}"${sel ? " selected" : ""}>${l}</
 
 export const PAGE_HTML = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chess README Cards</title><meta name="description" content="Stat cards for chess.com players, for your GitHub profile README.">
-<link rel="stylesheet" href="/app.css"></head>
+<title>Promote · chess.com cards</title><meta name="description" content="Stat cards for chess.com players, for your GitHub profile README.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap"><link rel="stylesheet" href="/app.css"></head>
 <body>
-<header class="band top"><div class="wrap"><h1>Chess README cards</h1>
-<p>Stat cards for chess.com players. Pick a card, copy one line into your GitHub README.</p></div></header>
+<header class="band top"><div class="wrap"><h1>Promote</h1>
+<p>Your chess.com stats, promoted to your GitHub README. Pick a card, copy one line.</p></div></header>
 <main class="band"><div class="wrap builder">
 <form class="ctrl" id="cfg" autocomplete="off">
 <label for="u">chess.com username<input id="u" value="Princeton21" maxlength="25" spellcheck="false"></label>
@@ -37,8 +37,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-ap
 .band{padding:clamp(20px,4vw,44px) max(5vw,16px)}
 .wrap{max-width:1180px;margin:0 auto}
 .top{background:#17211A;color:#EEF0E6}
-h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 8px}
-h2{font-size:16px;margin:8px 0 6px}
+h1{font:800 clamp(40px,7vw,64px)/1 Fraunces,Georgia,serif;letter-spacing:-.02em;margin:0 0 10px}
+h2{font:600 18px Fraunces,Georgia,serif;margin:8px 0 6px}
 .builder{display:grid;gap:28px;grid-template-areas:"prev" "ctrl"}
 @media(min-width:960px){.builder{grid-template-columns:320px minmax(0,1fr);grid-template-areas:"ctrl prev";align-items:start}.prev{position:sticky;top:16px}}
 .ctrl{grid-area:ctrl;display:grid;gap:14px}

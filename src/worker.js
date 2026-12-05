@@ -10,7 +10,7 @@ import {PAGE_HTML, PAGE_CSS, PAGE_JS} from "./page.js";
 const CARD_TTL = 6 * 3600, ERROR_TTL = 600;
 const SECURITY = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Strict-Transport-Security": "max-age=31536000"};
 const SVG_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:";
-const PAGE_CSP = "default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const PAGE_CSP = "default-src 'none'; img-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 const svg = (body, ttl) => new Response(body, {headers: {...SECURITY, "Content-Type": "image/svg+xml; charset=utf-8", "Content-Security-Policy": SVG_CSP,
   "Cache-Control": `public, max-age=${ttl}, s-maxage=${ttl}, stale-while-revalidate=86400`}});
