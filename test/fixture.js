@@ -7,7 +7,7 @@ const MATE_FEN = "r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq -
 export function game(daysAgo, {res = "win", how = "checkmated", my = 1500, opp = 1600, white = true, pgn = MATE_PGN, acc} = {}) {
   const me = {username: "Tester", rating: my, result: res};
   const them = {username: "opp", rating: opp, result: res === "win" ? how : "win"};
-  return {rules: "chess", time_class: "blitz", time_control: "180+2", end_time: NOW / 1000 - daysAgo * DAY, pgn, fen: MATE_FEN, tcn: "mC0Kbs5Qgv9zfA",
+  return {rules: "chess", time_class: "blitz", time_control: "180+2", end_time: NOW / 1000 - daysAgo * DAY, pgn, fen: MATE_FEN, tcn: "mC0KdN5QfA!TN1",
     white: white ? me : them, black: white ? them : me, ...(acc === undefined ? {} : {accuracies: white ? {white: acc, black: 50} : {white: 50, black: acc}})};
 }
 
