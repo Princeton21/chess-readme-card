@@ -54,20 +54,57 @@ function plinth(ctx, cx, cy, hw, H, key, face = "", dw = hw * 2.3) {
 }
 
 // The board seen from the player's seat; v = 0 is the near edge.
-function perspBoard(ctx, {cx, farY, nearW, depth = 8.2, h = 6.4, thick = 8}, {board = [], move = null, white = true} = {}) {
+// With a replay and animations on, the last plies loop: one ply a second, the highlight follows the
+// move, captures fade as the capturer lands, a mated king's square glows through the final hold,
+// then the pieces fade and it starts again. Every element's static state is the final position.
+const RP = {H0: 1, STEP: 1, MV: .55, END: 3};
+function perspBoard(ctx, {cx, farY, nearW, depth = 8.2, h = 6.4, thick = 8}, {board = [], move = null, white = true, replay = null, mate = false} = {}) {
   const {t, b: bd} = ctx, F = nearW * depth / 8, Z = v => depth + v, y0 = farY - F * h / Z(8);
   const P = (u, v) => [cx + F * u / Z(v), y0 + F * h / Z(v)];
   const sqAt = (col, row) => (white ? row : 7 - row) * 8 + (white ? col : 7 - col);
   const pos = sq => white ? [sq % 8, Math.floor(sq / 8)] : [7 - sq % 8, 7 - Math.floor(sq / 8)];
+  const R = ctx.o.anim && replay?.plies.length ? replay : null, N = R?.plies.length;
+  const L = R && RP.H0 + (N - 1) * RP.STEP + RP.MV + RP.END, at = s => `${f(100 * s / L)}%`, s0 = j => RP.H0 + (j - 1) * RP.STEP;
+  const loop = (name, frames) => ctx.css.push(`@keyframes ${name}{${frames}}.${name}{animation:${name} ${f(L)}s cubic-bezier(.65,0,.35,1) infinite}`);
+  const king = mate && board.find(p => p.p === "K" && p.w !== white);
   const nl = P(-4, 0), nr = P(4, 0);
   let out = `<ellipse cx="${f(cx)}" cy="${f(nl[1] + thick + 4)}" rx="${f(nearW * .52)}" ry="5" fill="#000" opacity=".22"/>`
     + `<polygon points="${pts([nl, nr, [nr[0], nr[1] + thick], [nl[0], nl[1] + thick]])}" fill="${t.woodD}"/>`;
   for (let row = 7; row >= 0; row--) for (let col = 0; col < 8; col++) {
-    const q = [P(col - 4, row), P(col - 3, row), P(col - 3, row + 1), P(col - 4, row + 1)], sq = sqAt(col, row);
-    out += `<polygon points="${pts(q)}" fill="${(col + row) % 2 ? bd.L : bd.D}"/>`;
-    if (move && (sq === move.from || sq === move.to)) out += `<polygon points="${pts(q)}" fill="${bd.hl}" opacity=".55"/>`;
+    const q = pts([P(col - 4, row), P(col - 3, row), P(col - 3, row + 1), P(col - 4, row + 1)]), sq = sqAt(col, row);
+    out += `<polygon points="${q}" fill="${(col + row) % 2 ? bd.L : bd.D}"/>`;
+    if (king && sq === king.sq) out += `<polygon${R ? ` class="mk"` : ""} points="${q}" fill="${t.r}" opacity=".6"/>`;
+    if (!R) { if (move && (sq === move.from || sq === move.to)) out += `<polygon points="${q}" fill="${bd.hl}" opacity=".55"/>`; continue; }
+    R.plies.forEach((m, i) => { if (sq === m.from || sq === m.to) out += `<polygon class="h${i}" points="${q}" fill="${bd.hl}" opacity="${i === N - 1 ? .55 : 0}"/>`; });
+  }
+  if (R) {
+    R.plies.forEach((_, i) => {
+      const a = s0(i + 1), b = i < N - 1 ? s0(i + 2) : L;
+      loop(`h${i}`, `0%,${at(a - .01)}{opacity:0}${at(a)},${at(b - .01)}{opacity:.55}${b < L ? `${at(b)},100%{opacity:0}` : ""}`);
+    });
+    if (king) loop("mk", `0%,${at(s0(N) + RP.MV)}{opacity:0}${at(s0(N) + RP.MV + .3)},100%{opacity:.6}`);
   }
   for (let col = 0; col < 8; col++) { const [x, y] = P(col - 3.5, 0); out += T(x, y + thick - 2.2, 6.5, "abcdefgh"[white ? col : 7 - col], {w: 700, fill: bd.L, a: "middle", op: ".75"}); }
+  if (R) {
+    loop("rl", `0%{opacity:0}4%,97%{opacity:1}100%{opacity:0}`);
+    let g = "";
+    R.pieces.map((pc, i) => [pc, i]).sort(([a], [b]) => pos(b.sqs[N])[1] - pos(a.sqs[N])[1]).forEach(([pc, i]) => {
+      const [col, row] = pos(pc.sqs[N]), [px, py] = P(col - 3.5, row + .45), sz = F / Z(row + .45);
+      const vis = j => j >= pc.born && (pc.gone == null || j < pc.gone) ? 1 : 0;
+      // the sprite is drawn on its final square; earlier squares are a move and a perspective scale about its base
+      const st = j => {
+        const [c, r] = pos(pc.sqs[j]), [x, y] = P(c - 3.5, r + .45), k = +(F / Z(r + .45) / sz).toFixed(3);
+        return `{transform:translate(${f(x)}px,${f(y)}px) scale(${k}) translate(${f(-px)}px,${f(-py)}px);opacity:${vis(j)}}`;
+      };
+      const s = sprite(ctx, (pc.w ? "w" : "b") + pc.p, px, py, sz * SM.cmWide / SM.squareCm);
+      let kf = "";
+      for (let j = 1; j <= N; j++) if (pc.sqs[j] !== pc.sqs[j - 1] || vis(j) !== vis(j - 1)) kf += at(s0(j)) + st(j - 1) + at(s0(j) + RP.MV) + st(j);
+      if (!kf) { g += s; return; }
+      loop(`p${i}`, `0%${st(0)}${kf}100%${st(N)}`);
+      g += `<g class="p${i}"${vis(N) ? "" : ` opacity="0"`}>${s}</g>`;
+    });
+    return out + `<g class="rl">${g}</g>`;
+  }
   for (const pc of [...board].sort((a, b) => pos(b.sq)[1] - pos(a.sq)[1])) {
     const [col, row] = pos(pc.sq), [px, py] = P(col - 3.5, row + .45), sq = F / Z(row + .45);
     let g = sprite(ctx, (pc.w ? "w" : "b") + pc.p, px, py, sq * SM.cmWide / SM.squareCm);

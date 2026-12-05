@@ -1,12 +1,35 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {derive, lastMove, fenBoard, sanMoves, windowMonths} from "../src/derive.js";
+import {derive, lastMove, fenBoard, sanMoves, windowMonths, replayTail} from "../src/derive.js";
 import {RAW, NOW, game} from "./fixture.js";
 
 test("lastMove decodes chess.com TCN squares", () => {
   assert.deepEqual(lastMove("xxMu"), {from: 38, to: 20}); // g5 -> e3, checked against a real game's PGN (Qxe3)
   assert.equal(lastMove(""), null);
   assert.equal(lastMove(undefined), null);
+});
+
+// UCI moves to chess.com TCN; a trailing "q" is a queen promotion straight ahead or capturing.
+const TCN_CH = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?{~}";
+const sqOf = s => "abcdefgh".indexOf(s[0]) + 8 * (s[1] - 1);
+const tcn = ms => ms.split(" ").map(m => { const a = sqOf(m), b = sqOf(m.slice(2)); return TCN_CH[a] + TCN_CH[m[4] ? 64 + (b - a - (a < 16 ? -8 : 8)) + 1 : b]; }).join("");
+const moved = r => Object.fromEntries(r.pieces.filter(p => new Set(p.sqs).size > 1 || p.gone != null || p.born).map(p => [`${p.w ? "w" : "b"}${p.p}${p.sqs[0]}`, [p.sqs, p.born, p.gone]]));
+
+test("replayTail rebuilds the last plies with en passant, castling and promotion", () => {
+  const g = tcn("e2e4 a7a6 e4e5 d7d5 e5d6 a6a5 g1f3 a5a4 f1e2 a4a3 e1g1");
+  const r = replayTail(g, "rnbqkbnr/1pp1pppp/3P4/8/8/p4N2/PPPPBPPP/RNBQ1RK1 w kq - 0 7", 7);
+  assert.deepEqual(r.plies.map(m => [m.from, m.to]), [[36, 43], [40, 32], [6, 21], [32, 24], [5, 12], [24, 16], [4, 6]]);
+  const m = moved(r);
+  assert.deepEqual(m.bP35, [[35, 35, 35, 35, 35, 35, 35, 35], 0, 1]); // taken en passant on its own square
+  assert.deepEqual(m.wK4[0].at(-1), 6);
+  assert.deepEqual(m.wR7[0].slice(-2), [7, 5]); // the rook castles with the king
+  const p = replayTail(tcn("a2a4 b7b5 a4b5 a7a6 b5a6 c8b7 a6b7 b8c6 b7a8q"), "Q2qkbnr/2pppppp/2n5/8/8/8/1PPPPPPP/RNBQKBNR b K - 0 5");
+  const q = moved(p);
+  assert.deepEqual(q.wP33, [[33, 33, 40, 40, 49, 49, 56], 0, 6]); // the pawn reaches a8, then gives way
+  assert.deepEqual(q.wQ56, [[56, 56, 56, 56, 56, 56, 56], 6, null]);
+  assert.equal(q.bR56[2], 6);
+  assert.equal(replayTail(g, "8/8/8/8/8/8/8/8 w - - 0 1"), null); // not the game's final position (Chess960, bad data)
+  assert.equal(replayTail("abc", ""), null);
 });
 
 test("fenBoard reads the start position", () => {

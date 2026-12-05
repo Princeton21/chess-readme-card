@@ -15,6 +15,44 @@ export function lastMove(tcn) {
   return {from, to};
 }
 
+// The last n plies of a game, rebuilt by playing its TCN from the standard start. Each piece on the
+// board at the window's start (plus any promoted piece) gets sqs[0..n] and the ply it was born or
+// gone on. Null when the rebuilt position does not match the final FEN (Chess960, odd data).
+export function replayTail(tcn, fen, n = 6) {
+  if (typeof tcn !== "string" || !tcn.length || tcn.length % 2 || tcn.length > 2000) return null;
+  const moves = [];
+  for (let i = 0; i < tcn.length; i += 2) {
+    const from = TCN.indexOf(tcn[i]);
+    let to = TCN.indexOf(tcn[i + 1]), pr = null;
+    if (from < 0 || from > 63 || to < 0) return null;
+    if (to > 63) { pr = "QNRBKP"[Math.floor((to - 64) / 3)]; to = from + (from < 16 ? -8 : 8) + ((to - 64) % 3) - 1; }
+    moves.push({from, to, pr});
+  }
+  const k0 = Math.max(0, moves.length - n), board = Array(64).fill(null), tracked = [];
+  for (const p of fenBoard("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR")) board[p.sq] = {...p};
+  // a captured piece keeps the square it was taken on; a promoting pawn ends on the promotion square
+  const track = (p, born = 0) => { p.sqs = Array(born + 1).fill(p.sq); p.born = born; p.gone = null; tracked.push(p); };
+  for (const [i, m] of moves.entries()) {
+    if (i === k0) board.forEach(p => p && track(p));
+    const j = i - k0 + 1, pc = board[m.from];
+    if (!pc) return null;
+    let cap = board[m.to];
+    if (pc.p === "P" && !cap && m.from % 8 !== m.to % 8) { const s = m.to + (pc.w ? -8 : 8); cap = board[s]; board[s] = null; } // en passant
+    if (pc.p === "K" && Math.abs(m.to - m.from) === 2) { // castling: the rook jumps too
+      const r = m.to > m.from ? m.from + 3 : m.from - 4, rt = (m.from + m.to) / 2;
+      if (!board[r]) return null;
+      board[rt] = board[r]; board[r] = null; board[rt].sq = rt;
+    }
+    if (cap && j > 0) cap.gone = j;
+    board[m.from] = null; board[m.to] = pc; pc.sq = m.to;
+    if (m.pr) { board[m.to] = {p: m.pr, w: pc.w, sq: m.to}; if (j > 0) { pc.gone = j; track(board[m.to], j); } }
+    if (j > 0) for (const p of tracked) p.sqs[j] = p.sq;
+  }
+  const key = b => b.filter(Boolean).map(p => `${p.sq}${p.w ? p.p : p.p.toLowerCase()}`).sort().join();
+  if (key(board) !== key(fenBoard(fen))) return null;
+  return {plies: moves.slice(k0).map(({from, to}) => ({from, to})), pieces: tracked.map(({p, w, sqs, born, gone}) => ({p, w, sqs, born, gone}))};
+}
+
 export function fenBoard(fen) {
   const rows = String(fen || "").split(" ")[0].split("/");
   if (rows.length !== 8) return [];
@@ -126,7 +164,7 @@ export function derive(raw, {username, tz = "UTC", now = Date.now()}) {
   const signature = sig && {
     opp: sig.opp, my: sig.my, oppName: sig.oppName, result: sig.white ? "1–0" : "0–1", gap: sig.opp - sig.my, moves: Math.ceil(sanMoves(sig.pgn).length / 2), tc: tcLabel(sig.tc), date: shortDate.format(sig.end),
     method: sig.oppResult === "checkmated" ? (sigPiece ? `${sigPiece} mate` : "Checkmate") : WIN_BY[sig.oppResult] ? `Won by ${WIN_BY[sig.oppResult].toLowerCase()}` : "Win",
-    mate: sig.oppResult === "checkmated", white: sig.white, accuracy: Number.isFinite(sig.acc) ? sig.acc : null, board: fenBoard(sig.fen), move: lastMove(sig.tcn)
+    mate: sig.oppResult === "checkmated", white: sig.white, accuracy: Number.isFinite(sig.acc) ? sig.acc : null, board: fenBoard(sig.fen), move: lastMove(sig.tcn), replay: replayTail(sig.tcn, sig.fen)
   };
 
   // accuracy only exists for games chess.com has analysed (Game Review); average what is there

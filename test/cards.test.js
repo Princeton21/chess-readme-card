@@ -46,6 +46,16 @@ test("the activity board has one hoverable tooltip per day", () => {
   assert.match(svg, /\.day:hover/);
 });
 
+test("the signature win loops its last plies and ends on the final position", () => {
+  const svg = lean(renderCard(full, {...base, card: "replay", size: "m"}));
+  assert.match(svg, /@keyframes rl\{/);
+  assert.equal([...svg.matchAll(/<polygon class="h\d+"/g)].length, 12); // from and to for each of 6 plies
+  assert.match(svg, /<g class="p\d+" opacity="0">/); // the f7 pawn, taken, is hidden when motion stops
+  assert.doesNotMatch(lean(renderCard(full, {...base, card: "replay", size: "m", anim: false})), /class="(mk|h\d+|p\d+|rl)"/);
+  const mated = derive({...RAW, games: [game(0)]}, {username: "Tester", now: NOW}); // won by Qxf7#
+  assert.match(lean(renderCard(mated, {...base, card: "replay", size: "m"})), /<polygon class="mk"[^>]+opacity="\.6"/);
+});
+
 test("animations=false and reduced motion leave a static card", () => {
   assert.doesNotMatch(lean(renderCard(full, {...base, card: "replay", size: "m", anim: false})), /@keyframes|animation:(?!none)/);
   assert.match(lean(renderCard(full, {...base, card: "replay", size: "m"})), /prefers-reduced-motion:reduce\)\{\*\{animation:none!important\}/);
