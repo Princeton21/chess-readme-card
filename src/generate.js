@@ -3,7 +3,7 @@
 import {mkdir, writeFile} from "node:fs/promises";
 import {join} from "node:path";
 import {makeClient} from "./chesscom.js";
-import {derive} from "./derive.js";
+import {derive, windowMonths} from "./derive.js";
 import {renderCard} from "./cards.js";
 import {parseOptions, validTz} from "./options.js";
 
@@ -19,12 +19,12 @@ export function parseSpec(spec, username) {
   return {file, o};
 }
 
-export async function generateCards({username, specs, outDir, tz = "UTC", userAgent, fetchImpl}) {
+export async function generateCards({username, specs, outDir, tz = "UTC", userAgent, fetchImpl, now = Date.now()}) {
   if (!validTz(tz)) throw new RangeError(`bad time zone: ${tz}`);
   const jobs = specs.filter(s => s.trim()).map(s => parseSpec(s, username)); // validate before any network call
   if (!jobs.length) throw new RangeError("no cards requested");
-  const raw = await makeClient({userAgent, fetchImpl}).fetchPlayer(username);
-  const model = derive(raw, {username, tz});
+  const raw = await makeClient({userAgent, fetchImpl}).fetchPlayer(username, {months: windowMonths(now)});
+  const model = derive(raw, {username, tz, now});
   await mkdir(outDir, {recursive: true});
   for (const {file, o} of jobs) await writeFile(join(outDir, file), renderCard(model, o));
   return jobs.map(j => j.file);

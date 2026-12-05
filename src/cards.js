@@ -59,7 +59,7 @@ export const CARDS = {
   profile: {
     name: "Profile and ratings",
     head: (M, o) => { const m = shown(M, o)[0]; return m ? [`@${M.profile.username} · ${m.label}`, m.now, `best ${m.best}`] : [`@${M.profile.username}`, "–", ""]; },
-    mini: (t, M) => avatar(t, M, 46, 48, 24),
+    mini: (t, M, o) => avatar(t, o.avatar ? M : {...M, profile: {...M.profile, avatar: null}}, 46, 48, 24),
     body: (t, M, o) => {
       const p = M.profile, ms = shown(M, o), x0 = o.avatar ? 80 : 20, col = 455 / Math.max(1, ms.length);
       let b = (o.avatar ? avatar(t, M, 44, 48, 24) : "") + tx(x0, 44, clip(`${p.title ? `${p.title} ` : ""}${p.name}`, 26), 19, t.ink, B)
@@ -95,7 +95,7 @@ export const CARDS = {
       const pos = i => [X + (flip ? 7 - (i % 8) : i % 8) * s + s / 2, Y + (flip ? Math.floor(i / 8) : 7 - Math.floor(i / 8)) * s + s / 2];
       const mv = g?.move, hl = mv ? [mv.from, mv.to] : [];
       let b = boardSquares(t, X, Y, s, flip, i => hl.includes(i) ? mix(sq(t, i), t.acc, .45) : sq(t, i));
-      if (!g) return b + tx(212, 36, "Signature win", 15, t.acc, B) + tx(212, 80, "No wins in the last", 16, t.ink, B) + tx(212, 100, "3 months yet", 16, t.ink, B);
+      if (!g) return b + tx(212, 36, "Signature win", 15, t.acc, B) + tx(212, 80, "No wins in the last", 16, t.ink, B) + tx(212, 100, "64 days yet", 16, t.ink, B);
       const loserKing = g.mate && g.board.find(p => p.p === "K" && p.w === !g.white);
       if (mv) {
         const [fx, fy] = pos(mv.from), [tx2, ty2] = pos(mv.to), dx = fx - tx2, dy = fy - ty2;
@@ -116,8 +116,8 @@ export const CARDS = {
     mini: () => token(46, 48, 20, "Q", true),
     body: (t, M) => {
       const mt = M.mates;
-      let b = tx(20, 32, "How you checkmate", 15, t.acc, B) + tx(475, 32, `${mt.total} mates in 3 months`, 13, t.sub, END);
-      if (!mt.wins) return b + tx(20, 100, "No wins in the last 3 months yet", 15, t.sub);
+      let b = tx(20, 32, "How you checkmate", 15, t.acc, B) + tx(475, 32, `${mt.total} mates in 64 days`, 13, t.sub, END);
+      if (!mt.wins) return b + tx(20, 100, "No wins in the last 64 days yet", 15, t.sub);
       PIECES.forEach(([l, nm], i) => { const x = 50 + i * 79; b += token(x, 72, 20, l, i % 2 === 0) + tx(x, 118, mt.counts[l], 17, t.ink, `${B} ${MID}`) + tx(x, 135, nm, 11, t.sub, MID); });
       const order = ["Checkmate", "Resignation", "On time", "Abandoned", "Other"], cols = [t.acc, t.win, mix(t.win, t.bg, .45), t.draw, t.line];
       let x = 20;
@@ -134,7 +134,7 @@ export const CARDS = {
       let b = `<circle cx="105" cy="97" r="74" fill="none" stroke="${t.line}"/>` + clockArcs(t, M, 105, 97, 20, 46)
         + [0, 6, 12, 18].map(h => { const a = h / 24 * 2 * Math.PI - Math.PI / 2; return tx((105 + 84 * Math.cos(a)).toFixed(1), (97 + 84 * Math.sin(a) + 4).toFixed(1), h, 10, t.sub, MID); }).join("")
         + tx(230, 36, "When you play best", 15, t.acc, B);
-      if (!c.best) return b + tx(230, 80, "Needs 20+ games in", 15, t.ink, B) + tx(230, 100, "the last 3 months", 15, t.ink, B);
+      if (!c.best) return b + tx(230, 80, "Needs 20+ games in", 15, t.ink, B) + tx(230, 100, "the last 64 days", 15, t.ink, B);
       return b + tx(230, 76, label2h(c.best.h), 26, t.ink, B) + tx(230, 98, `${Math.round(c.best.rate * 100)}% wins over ${c.best.n} games`, 13, t.sub)
         + `<text x="230" y="136" font-size="13" fill="${t.sub}">Worst <tspan fill="${t.loss}" font-weight="700">${label2h(c.worst.h)}</tspan>, ${Math.round(c.worst.rate * 100)}% wins</text>`
         + tx(230, 180, clip(`Hours in ${c.tz}`, 34), 12, t.sub);
@@ -169,7 +169,7 @@ export function renderCard(M, o) {
   const t = THEMES[o.theme], c = CARDS[o.card];
   if (o.size === "s") {
     const [l, v, s] = c.head(M, o);
-    return wrap(330, 96, t, o, `${c.name} for ${M.profile.username}`, c.mini(t, M) + tx(90, 36, clip(l, 30), 12, t.sub) + tx(90, 70, clip(v, 16), 24, t.ink, B) + tx(312, 70, clip(s, 16), 12, t.sub, END));
+    return wrap(330, 96, t, o, `${c.name} for ${M.profile.username}`, c.mini(t, M, o) + tx(90, 36, clip(l, 30), 12, t.sub) + tx(90, 70, clip(v, 16), 24, t.ink, B) + tx(312, 70, clip(s, 16), 12, t.sub, END));
   }
   if (o.size === "m") return wrap(495, 195, t, o, `${c.name} for ${M.profile.username}`, c.body(t, M, o));
   const inner = o.card === "profile" ? CARDS.activity : c, p = M.profile, x0 = o.avatar ? 90 : 24;

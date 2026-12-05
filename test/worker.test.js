@@ -6,9 +6,9 @@ import {join} from "node:path";
 import {handle} from "../src/worker.js";
 import {makeClient} from "../src/chesscom.js";
 import {generateCards} from "../src/generate.js";
-import {RAW, stubFetch} from "./fixture.js";
+import {RAW, NOW, stubFetch} from "./fixture.js";
 
-const get = (path, fetchImpl, method = "GET") => handle(new Request(`https://cards.test${path}`, {method}), {}, undefined, fetchImpl);
+const get = (path, fetchImpl, method = "GET") => handle(new Request(`https://cards.test${path}`, {method}), {}, undefined, fetchImpl, NOW);
 
 test("card endpoint returns a cacheable, locked-down SVG", async () => {
   const {fn} = stubFetch();
@@ -38,14 +38,22 @@ test("page, assets, 404 and 405", async () => {
 
 test("client ignores archive URLs outside the player's API path and foreign avatar hosts", async () => {
   const {fn, calls} = stubFetch({...RAW, profile: {...RAW.profile, avatar: "https://evil.example/a.png"}}, ["https://evil.example/games"]);
-  const raw = await makeClient({fetchImpl: fn}).fetchPlayer("Tester");
+  const raw = await makeClient({fetchImpl: fn}).fetchPlayer("Tester", {months: ["2026/12"]});
   assert.equal(raw.avatar, null);
+  assert.equal(raw.games.length, RAW.games.length);
   assert.ok(calls.every(u => u.startsWith("https://api.chess.com/pub/player/tester")), calls.join("\n"));
+});
+
+test("client loads only the archive months it is asked for", async () => {
+  const {fn, calls} = stubFetch(RAW, ["https://api.chess.com/pub/player/tester/games/2020/01"]);
+  const raw = await makeClient({fetchImpl: fn}).fetchPlayer("Tester", {months: ["2026/11", "2026/12"], withAvatar: false});
+  assert.equal(raw.games.length, RAW.games.length);
+  assert.ok(!calls.some(u => u.endsWith("/2020/01")), calls.join("\n"));
 });
 
 test("generateCards writes one file per spec", async () => {
   const dir = await mkdtemp(join(tmpdir(), "cards-"));
-  const files = await generateCards({username: "Tester", specs: ["a.svg?card=profile&size=l", "b.svg?card=clock&size=s"], outDir: dir, fetchImpl: stubFetch().fn});
+  const files = await generateCards({username: "Tester", specs: ["a.svg?card=profile&size=l", "b.svg?card=clock&size=s"], outDir: dir, fetchImpl: stubFetch().fn, now: NOW});
   assert.deepEqual(files, ["a.svg", "b.svg"]);
   assert.deepEqual((await readdir(dir)).sort(), ["a.svg", "b.svg"]);
 });

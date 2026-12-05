@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {derive, lastMove, fenBoard, sanMoves} from "../src/derive.js";
-import {RAW, NOW} from "./fixture.js";
+import {derive, lastMove, fenBoard, sanMoves, windowMonths} from "../src/derive.js";
+import {RAW, NOW, game} from "./fixture.js";
 
 test("lastMove decodes chess.com TCN squares", () => {
   assert.deepEqual(lastMove("xxMu"), {from: 38, to: 20}); // g5 -> e3, checked against a real game's PGN (Qxe3)
@@ -43,4 +43,23 @@ test("derive survives a player with no games or stats", () => {
   assert.equal(m.modes.length, 0);
   assert.equal(m.signature, null);
   assert.equal(m.activity.total, 0);
+});
+
+test("windowMonths covers the 64-day window across month and year edges", () => {
+  assert.deepEqual(windowMonths(NOW), ["2026/10", "2026/11", "2026/12"]);
+  assert.deepEqual(windowMonths(Date.UTC(2026, 2, 1)), ["2025/12", "2026/01", "2026/02", "2026/03"]);
+});
+
+test("derive ignores games older than the 64-day window", () => {
+  const old = derive({...RAW, games: [game(64), game(100), game(400)]}, {username: "Tester", now: NOW});
+  assert.equal(old.activity.total, 0);
+  assert.equal(old.mates.total, 0);
+  assert.equal(old.signature, null);
+  const edge = derive({...RAW, games: [game(63), game(64)]}, {username: "Tester", now: NOW});
+  assert.equal(edge.activity.total, 1);
+  assert.equal(edge.activity.days[0], 1);
+});
+
+test("mate signature names the mating piece", () => {
+  assert.equal(derive({...RAW, games: [game(0)]}, {username: "Tester", now: NOW}).signature.method, "Queen mate");
 });

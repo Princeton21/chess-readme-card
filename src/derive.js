@@ -54,6 +54,15 @@ const countryName = url => {
   try { return new Intl.DisplayNames(["en"], {type: "region"}).of(code); } catch { return code; }
 };
 
+// Archive months ("YYYY/MM") that can hold games from the 64-day window, with a day of slack for time zones.
+export function windowMonths(now = Date.now()) {
+  const start = new Date(now - 65 * 86_400_000), end = new Date(now + 86_400_000), out = [];
+  for (let y = start.getUTCFullYear(), m = start.getUTCMonth(); y < end.getUTCFullYear() || (y === end.getUTCFullYear() && m <= end.getUTCMonth()); m === 11 ? (y++, m = 0) : m++) {
+    out.push(`${y}/${String(m + 1).padStart(2, "0")}`);
+  }
+  return out;
+}
+
 export function derive(raw, {username, tz = "UTC", now = Date.now()}) {
   const me = username.toLowerCase();
   const fmt = opts => new Intl.DateTimeFormat("en-GB", {timeZone: tz, ...opts});
@@ -63,8 +72,13 @@ export function derive(raw, {username, tz = "UTC", now = Date.now()}) {
   const shortDate = fmt({day: "numeric", month: "short"});
   const {profile = {}, stats = {}} = raw;
 
+  // 64 days, a1 = 63 days ago, h8 = today (in tz). Every game-based stat uses this window.
+  const [y, m, d] = dayFmt.format(now).split("-").map(Number);
+  const keys = Array.from({length: 64}, (_, i) => new Date(Date.UTC(y, m - 1, d - 63 + i)).toISOString().slice(0, 10));
+  const inWindow = new Set(keys);
+
   const games = (raw.games || [])
-    .filter(g => g.rules === "chess" && g.white && g.black && g.end_time)
+    .filter(g => g.rules === "chess" && g.white && g.black && g.end_time && inWindow.has(dayFmt.format(g.end_time * 1000)))
     .map(g => {
       const white = String(g.white.username).toLowerCase() === me;
       const mine = white ? g.white : g.black, opp = white ? g.black : g.white;
@@ -74,15 +88,11 @@ export function derive(raw, {username, tz = "UTC", now = Date.now()}) {
     .sort((a, b) => a.end - b.end);
   const wins = games.filter(g => g.res === "W");
 
-  // 64 days, a1 = 63 days ago, h8 = today (in tz)
-  const [y, m, d] = dayFmt.format(now).split("-").map(Number);
-  const keys = Array.from({length: 64}, (_, i) => new Date(Date.UTC(y, m - 1, d - 63 + i)).toISOString().slice(0, 10));
   const perDay = {}, perWeekday = {};
-  const since = Date.UTC(y, m - 1, d - 64);
   for (const g of games) {
-    const k = dayFmt.format(g.end);
+    const k = dayFmt.format(g.end), w = wdayFmt.format(g.end);
     perDay[k] = (perDay[k] || 0) + 1;
-    if (g.end >= since) { const w = wdayFmt.format(g.end); perWeekday[w] = (perWeekday[w] || 0) + 1; }
+    perWeekday[w] = (perWeekday[w] || 0) + 1;
   }
   const days = keys.map(k => perDay[k] || 0);
   let streak = 0, run = 0;
@@ -110,9 +120,10 @@ export function derive(raw, {username, tz = "UTC", now = Date.now()}) {
 
   let sig = null;
   for (const g of wins) if (Number.isFinite(g.opp) && (!sig || g.opp >= sig.opp)) sig = g;
+  const sigPiece = sig && PIECES.find(([p]) => p === matingPiece(sig.pgn))?.[1];
   const signature = sig && {
     opp: sig.opp, gap: sig.opp - sig.my, moves: Math.ceil(sanMoves(sig.pgn).length / 2), tc: tcLabel(sig.tc), date: shortDate.format(sig.end),
-    method: sig.oppResult === "checkmated" ? `${PIECES.find(([p]) => p === matingPiece(sig.pgn))?.[1] || "Back-rank"} mate` : WIN_BY[sig.oppResult] ? `Won by ${WIN_BY[sig.oppResult].toLowerCase()}` : "Win",
+    method: sig.oppResult === "checkmated" ? (sigPiece ? `${sigPiece} mate` : "Checkmate") : WIN_BY[sig.oppResult] ? `Won by ${WIN_BY[sig.oppResult].toLowerCase()}` : "Win",
     mate: sig.oppResult === "checkmated", white: sig.white, board: fenBoard(sig.fen), move: lastMove(sig.tcn)
   };
 

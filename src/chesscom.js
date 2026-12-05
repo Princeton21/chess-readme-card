@@ -33,15 +33,17 @@ export function makeClient({userAgent = "chess-readme-card/0.1", fetchImpl = glo
     }
   }
 
-  async function fetchPlayer(username, {months = 3, withAvatar = true} = {}) {
+  // months: archive months to load, as "YYYY/MM" (see windowMonths in derive.js)
+  async function fetchPlayer(username, {months = [], withAvatar = true} = {}) {
     if (!USERNAME_RE.test(username)) throw new RangeError("invalid username");
     const base = BASE + username.toLowerCase();
     const profile = await (await get(base)).json();
     const stats = await (await get(`${base}/stats`)).json();
     const {archives = []} = await (await get(`${base}/games/archives`)).json();
+    const wanted = new Set(months.map(mo => `${base}/games/${mo}`));
     const games = [];
-    for (const url of archives.slice(-months)) {
-      if (typeof url !== "string" || !url.startsWith(`${base}/games/`)) continue;
+    for (const url of archives) {
+      if (!wanted.has(url)) continue;
       const {games: g = []} = await (await get(url)).json();
       games.push(...g);
     }
