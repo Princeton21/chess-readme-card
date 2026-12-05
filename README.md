@@ -2,7 +2,7 @@
 
 Stat cards for chess.com players, for GitHub profile READMEs. Each card is a clean chess-app panel with one 3D element: ratings and accuracy with your peak on a plinth, a 64-day activity board raised in 3D, your best win on a tilted board, a checkmate tally, your best hours and your grades. The pieces are a matte Staunton set rendered in Blender. One renderer, two front ends:
 
-- **Hosted site** (Cloudflare Workers): https://chess-readme-card.nfc-memory-frame.workers.dev, a builder page at `/` and an SVG endpoint at `/api/card`.
+- **Hosted site** (Cloudflare Pages): https://chess-readme-cards.pages.dev, a builder page at `/` and an SVG endpoint at `/api/card`.
 - **Self-host GitHub Action**: built from this repo into `Princeton21/chess-readme-card-action`.
 
 Unofficial; not affiliated with chess.com. No dependencies; Node 20+.
@@ -35,19 +35,29 @@ chess.com asks API clients for a User-Agent it can trace to a contact. The defau
 
 Unknown values fall back to defaults; a bad username or missing player returns an error card (cached 10 minutes). Good cards are cached 6 hours with `stale-while-revalidate`, and each player's derived model is cached separately, so all cards and themes for one player cost one round of chess.com requests.
 
-## Deploy (Cloudflare Workers)
+## Deploy (Cloudflare Pages)
 
 1. `npx wrangler@4 login` (opens a browser).
-2. Set `USER_AGENT` in `wrangler.toml` to something chess.com can trace to you (a URL or address).
-3. `npx wrangler@4 deploy`.
+2. Set `name` and `USER_AGENT` in `wrangler.toml` (the User-Agent should be something chess.com can trace to you, a URL or address).
+3. Once: `npx wrangler@4 pages project create <name> --production-branch main --force`. Without `--force`, new Pages projects are created as Workers on `*.workers.dev`.
+4. `npx wrangler@4 pages deploy --branch main`. `pages/_worker.js` re-exports `src/worker.js`, so the whole site is one Pages Function.
 
-On a `*.workers.dev` address the Workers Cache API does nothing, so cards are only cached per isolate in memory (6 hours per player, up to 500 players) and by GitHub's image proxy. Add a custom domain in the Cloudflare dashboard to turn on the edge cache.
+Cards are cached per isolate in memory (6 hours per player, up to 500 players) and by GitHub's image proxy. The Cache API on top of that does nothing on `*.workers.dev`; a custom domain turns the edge cache on.
 
-Free-plan Workers get 10 ms CPU per request. A cache miss for a very active player parses up to three monthly archives (about 1.8 MB for a heavy month), which can go over that; the paid plan ($5/month) removes the problem. Cache hits are cheap.
+Pages Functions, like free-plan Workers, get 10 ms CPU per request. A cache miss for a very active player parses up to three monthly archives (about 1.8 MB for a heavy month), which can go over that; the paid plan ($5/month) removes the problem. Cache hits are cheap.
 
 ### Rate limiting
 
-The `[[ratelimits]]` block in `wrangler.toml` (a Workers rate-limit binding named `LIMITER`) allows 30 uncached renders per minute per client IP. A Cloudflare WAF rate-limiting rule on `/api/card` works too.
+`src/worker.js` uses a Workers rate-limit binding named `LIMITER` when one exists. Pages can't bind one, so the hosted site has none. To get it, deploy as a Worker (`main = "src/worker.js"` instead of `pages_build_output_dir`, then `npx wrangler@4 deploy`) with:
+
+```toml
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 30, period = 60 }
+```
+
+A Cloudflare WAF rate-limiting rule on `/api/card` works too, on a custom domain.
 
 ## Action
 
