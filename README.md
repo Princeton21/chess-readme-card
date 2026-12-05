@@ -2,7 +2,7 @@
 
 Stat cards for chess.com players, for GitHub profile READMEs. Each card is a clean chess-app panel with one 3D element: ratings and accuracy with your peak on a plinth, a 64-day activity board raised in 3D, your best win on a tilted board, a checkmate tally, your best hours and your grades. The pieces are a matte Staunton set rendered in Blender. One renderer, two front ends:
 
-- **Hosted site** (Cloudflare Workers): a builder page at `/` and an SVG endpoint at `/api/card`.
+- **Hosted site** (Cloudflare Workers): https://chess-readme-card.nfc-memory-frame.workers.dev, a builder page at `/` and an SVG endpoint at `/api/card`.
 - **Self-host GitHub Action**: built from this repo into `Princeton21/chess-readme-card-action`.
 
 Unofficial; not affiliated with chess.com. No dependencies; Node 20+.
@@ -27,7 +27,7 @@ node bin/generate.js --username Princeton21 --tz Asia/Kolkata --out /tmp/cards \
   "profile.svg?card=profile&size=l" "clock.svg?card=clock&theme=light"
 ```
 
-Set `CHESS_CARD_UA` to send a User-Agent with contact details; chess.com asks for one so it can reach you before blocking.
+chess.com asks API clients for a User-Agent it can trace to a contact. The default is `Promote/1.0 (+https://github.com/Princeton21/chess-readme-card)`; set `CHESS_CARD_UA` (CLI) or `user_agent` (Action) to use your own.
 
 ## Card URL
 
@@ -38,14 +38,16 @@ Unknown values fall back to defaults; a bad username or missing player returns a
 ## Deploy (Cloudflare Workers)
 
 1. `npx wrangler@4 login` (opens a browser).
-2. Set `USER_AGENT` in `wrangler.toml` to include a contact address.
-3. `npx wrangler@4 deploy`, then add a custom domain in the Cloudflare dashboard.
+2. Set `USER_AGENT` in `wrangler.toml` to something chess.com can trace to you (a URL or address).
+3. `npx wrangler@4 deploy`.
+
+On a `*.workers.dev` address the Workers Cache API does nothing, so cards are only cached per isolate in memory (6 hours per player, up to 500 players) and by GitHub's image proxy. Add a custom domain in the Cloudflare dashboard to turn on the edge cache.
 
 Free-plan Workers get 10 ms CPU per request. A cache miss for a very active player parses up to three monthly archives (about 1.8 MB for a heavy month), which can go over that; the paid plan ($5/month) removes the problem. Cache hits are cheap.
 
 ### Rate limiting
 
-Edge caching absorbs repeat views. For uncached renders, uncomment the `[[ratelimits]]` block in `wrangler.toml` (a Workers rate-limit binding named `LIMITER`); the Worker uses it per client IP when present. A Cloudflare WAF rate-limiting rule on `/api/card` works too.
+The `[[ratelimits]]` block in `wrangler.toml` (a Workers rate-limit binding named `LIMITER`) allows 30 uncached renders per minute per client IP. A Cloudflare WAF rate-limiting rule on `/api/card` works too.
 
 ## Action
 
@@ -72,3 +74,7 @@ blender -b -P scripts/render-pieces.py -- src/sprites.js   # about 40 s on a GPU
 - GitHub's image proxy allows inline `<style>` and `data:` images only, so cards use system fonts, an inlined avatar and inlined sprites. CSS animations play; `animations=false` and `prefers-reduced-motion` freeze them.
 - Accuracy is the average over games in the window that chess.com analysed (the archive's `accuracies` field); other games carry none. The best-hours card needs 20+ games.
 - The activity board has a per-day tooltip and hover when the SVG is opened directly; README images on GitHub get no pointer events.
+
+## Licence
+
+MIT, see `LICENSE`. The knight's outline follows the Cburnett set by Colin M.L. Burnett (BSD licence).

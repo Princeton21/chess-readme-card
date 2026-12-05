@@ -11,5 +11,6 @@ await mkdir(join(dest, "src"), {recursive: true});
 for (const f of SHARED) await cp(join("src", f), join(dest, "src", f));
 await writeFile(join(dest, "index.js"), (await readFile("action/index.js", "utf8")).replaceAll("../src/", "./src/"));
 for (const f of ["action.yml", "README.md"]) await cp(join("action", f), join(dest, f));
+await cp("LICENSE", join(dest, "LICENSE"));
 await writeFile(join(dest, "package.json"), `${JSON.stringify({name: "chess-readme-card-action", private: true, type: "module"}, null, 2)}\n`);
 console.log(`action built into ${dest}`);

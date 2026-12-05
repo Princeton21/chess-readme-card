@@ -20,6 +20,15 @@ test("card endpoint returns a cacheable, locked-down SVG", async () => {
   assert.match(await res.text(), /Checkmate tally/);
 });
 
+test("a player's model is fetched once and reused for other cards", async () => {
+  const {fn, calls} = stubFetch();
+  await get("/api/card?username=Tester&card=profile&tz=Europe/Paris", fn);
+  const n = calls.length;
+  assert.ok(n > 0);
+  assert.match(await (await get("/api/card?username=Tester&card=clock&tz=Europe/Paris", fn)).text(), /Best hours/);
+  assert.equal(calls.length, n);
+});
+
 test("errors come back as short-lived SVG cards", async () => {
   const bad = await get("/api/card?username=a/b", stubFetch().fn);
   assert.match(await bad.text(), /Invalid chess.com username/);

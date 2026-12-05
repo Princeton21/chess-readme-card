@@ -4,10 +4,10 @@ compatibility_date = "2026-06-01"
 
 [vars]
 # chess.com asks for a recognisable User-Agent with contact details.
-USER_AGENT = "chess-readme-card/0.1"
+USER_AGENT = "Promote/1.0 (+https://github.com/Princeton21/chess-readme-card)"
 
-# Optional: per-IP limit on uncached card renders. See README "Rate limiting".
-# [[ratelimits]]
-# name = "LIMITER"
-# namespace_id = "1001"
-# simple = { limit = 30, period = 60 }
+# Per-IP limit on uncached card renders. See README "Rate limiting".
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 30, period = 60 }

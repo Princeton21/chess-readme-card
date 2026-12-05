@@ -1,6 +1,8 @@
 // Hosted service (Cloudflare Workers). Routes: / (builder), /app.css, /app.js,
 // /api/card (SVG), /healthz. Each card URL is cached at the edge, and each
 // player's derived model is cached separately so every card and theme reuses one fetch.
+// The edge cache only works on a custom domain (a no-op on *.workers.dev), so the model
+// also sits in a small per-isolate memory cache.
 import {makeClient, NotFound} from "./chesscom.js";
 import {derive, windowMonths} from "./derive.js";
 import {renderCard, errorCard} from "./cards.js";
@@ -12,6 +14,7 @@ const SECURITY = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-re
 const SVG_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:";
 const PAGE_CSP = "default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
+const MEM = new Map(), MEM_MAX = 500;
 const svg = (body, ttl) => new Response(body, {headers: {...SECURITY, "Content-Type": "image/svg+xml; charset=utf-8", "Content-Security-Policy": SVG_CSP,
   "Cache-Control": `public, max-age=${ttl}, s-maxage=${ttl}, stale-while-revalidate=86400`}});
 const asset = (body, type) => new Response(body, {headers: {...SECURITY, "Content-Type": type, "Content-Security-Policy": PAGE_CSP, "Cache-Control": "public, max-age=3600"}});
@@ -19,12 +22,15 @@ const asset = (body, type) => new Response(body, {headers: {...SECURITY, "Conten
 async function model(o, env, ctx, fetchImpl, now) {
   const cache = globalThis.caches?.default;
   const key = new Request(`https://model.internal/${o.username.toLowerCase()}?tz=${encodeURIComponent(o.tz)}`);
+  const mem = MEM.get(key.url);
+  if (mem && now - mem.at < CARD_TTL * 1000) return mem.m;
+  const remember = m => { MEM.delete(key.url); if (MEM.size >= MEM_MAX) MEM.delete(MEM.keys().next().value); MEM.set(key.url, {at: now, m}); return m; };
   const hit = cache && await cache.match(key);
-  if (hit) return hit.json();
-  const raw = await makeClient({userAgent: env.USER_AGENT || "chess-readme-card/0.1", fetchImpl}).fetchPlayer(o.username, {months: windowMonths(now)});
+  if (hit) return remember(await hit.json());
+  const raw = await makeClient({userAgent: env.USER_AGENT || undefined, fetchImpl}).fetchPlayer(o.username, {months: windowMonths(now)});
   const m = derive(raw, {username: o.username, tz: o.tz, now});
   if (cache) ctx?.waitUntil?.(cache.put(key, new Response(JSON.stringify(m), {headers: {"Cache-Control": `max-age=${CARD_TTL}`}})));
-  return m;
+  return remember(m);
 }
 
 async function card(request, env, ctx, fetchImpl, now) {
