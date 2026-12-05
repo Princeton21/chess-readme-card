@@ -27,7 +27,7 @@ async function model(o, env, ctx, fetchImpl, now) {
   const mem = MEM.get(key.url);
   if (mem && now - mem.at < CARD_TTL * 1000) return mem.m;
   const remember = m => { MEM.delete(key.url); if (MEM.size >= MEM_MAX) MEM.delete(MEM.keys().next().value); MEM.set(key.url, {at: now, m}); return m; };
-  const hit = cache && await cache.match(key.href);
+  const hit = cache && await cache.match(key);
   if (hit) return remember(await hit.json());
   const raw = await makeClient({userAgent: env.USER_AGENT || undefined, fetchImpl}).fetchPlayer(o.username, {months: windowMonths(now)});
   const m = derive(raw, {username: o.username, tz: o.tz, now});
