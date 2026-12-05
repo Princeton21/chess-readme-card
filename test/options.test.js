@@ -10,13 +10,15 @@ test("rejects bad usernames", () => {
 });
 
 test("unknown values fall back to defaults", () => {
-  const o = p("username=Tester&card=constructor&theme=__proto__&size=xl&radius=99&tz=Not/AZone&hide=rapid,evil");
-  assert.deepEqual([o.card, o.theme, o.size, o.radius, o.tz, o.hide], ["profile", "vinyl", "m", 20, "UTC", ["rapid"]]);
+  const o = p("username=Tester&card=constructor&theme=__proto__&board=toString&size=xl&radius=99&tz=Not/AZone&hide=rapid,evil");
+  assert.deepEqual([o.card, o.theme, o.board, o.size, o.radius, o.tz, o.hide], ["profile", "dark", "green", "m", 20, "UTC", ["rapid"]]);
+  assert.equal(p("username=Tester&theme=carbon").theme, "dark"); // retired paper themes fall back
+  assert.equal(p("username=Tester").radius, 10);
 });
 
 test("accepts valid options", () => {
-  const o = p("username=Tester&card=clock&theme=ebony&size=l&radius=0&tz=Asia/Kolkata&avatar=false&animations=false");
-  assert.deepEqual([o.card, o.theme, o.size, o.radius, o.tz, o.avatar, o.anim], ["clock", "ebony", "l", 0, "Asia/Kolkata", false, false]);
+  const o = p("username=Tester&card=clock&theme=light&board=walnut&size=l&radius=0&tz=Asia/Kolkata&avatar=false&animations=false");
+  assert.deepEqual([o.card, o.theme, o.board, o.size, o.radius, o.tz, o.avatar, o.anim], ["clock", "light", "walnut", "l", 0, "Asia/Kolkata", false, false]);
 });
 
 test("Action file names cannot escape the output folder", () => {

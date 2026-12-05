@@ -17,7 +17,7 @@ test("card endpoint returns a cacheable, locked-down SVG", async () => {
   assert.match(res.headers.get("content-type"), /^image\/svg\+xml/);
   assert.match(res.headers.get("content-security-policy"), /default-src 'none'/);
   assert.match(res.headers.get("cache-control"), /s-maxage=21600/);
-  assert.match(await res.text(), /How you checkmate/);
+  assert.match(await res.text(), /Checkmate tally/);
 });
 
 test("errors come back as short-lived SVG cards", async () => {

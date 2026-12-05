@@ -63,3 +63,13 @@ test("derive ignores games older than the 64-day window", () => {
 test("mate signature names the mating piece", () => {
   assert.equal(derive({...RAW, games: [game(0)]}, {username: "Tester", now: NOW}).signature.method, "Queen mate");
 });
+
+test("accuracy averages only the player's side of analysed games", () => {
+  const m = derive(RAW, {username: "Tester", tz: "UTC", now: NOW});
+  assert.deepEqual(m.accuracy, {n: 2, avg: 85.8, best: 91.5});
+  assert.equal(m.signature.accuracy, 91.5); // the 1900 win, played as Black
+  assert.equal(m.modes[0].bestDate, "5 Nov 2026");
+  const none = derive({...RAW, games: [game(0)]}, {username: "Tester", tz: "UTC", now: NOW});
+  assert.deepEqual(none.accuracy, {n: 0, avg: null, best: null});
+  assert.equal(none.signature.accuracy, null);
+});
