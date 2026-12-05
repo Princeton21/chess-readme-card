@@ -1,0 +1,12 @@
+{
+  "name": "chess-readme-card",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=20"},
+  "scripts": {
+    "test": "node --test",
+    "dev": "node scripts/dev.js",
+    "generate": "node bin/generate.js",
+    "build:action": "node scripts/build-action.js"
+  }
+}

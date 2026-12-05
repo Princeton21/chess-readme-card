@@ -1,0 +1,51 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {mkdtemp, readdir} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {handle} from "../src/worker.js";
+import {makeClient} from "../src/chesscom.js";
+import {generateCards} from "../src/generate.js";
+import {RAW, stubFetch} from "./fixture.js";
+
+const get = (path, fetchImpl, method = "GET") => handle(new Request(`https://cards.test${path}`, {method}), {}, undefined, fetchImpl);
+
+test("card endpoint returns a cacheable, locked-down SVG", async () => {
+  const {fn} = stubFetch();
+  const res = await get("/api/card?username=Tester&card=mates&size=m", fn);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type"), /^image\/svg\+xml/);
+  assert.match(res.headers.get("content-security-policy"), /default-src 'none'/);
+  assert.match(res.headers.get("cache-control"), /s-maxage=21600/);
+  assert.match(await res.text(), /How you checkmate/);
+});
+
+test("errors come back as short-lived SVG cards", async () => {
+  const bad = await get("/api/card?username=a/b", stubFetch().fn);
+  assert.match(await bad.text(), /Invalid chess.com username/);
+  const missing = await get("/api/card?username=Nobody", stubFetch().fn);
+  assert.match(await missing.text(), /No chess.com player called Nobody/);
+  assert.match(missing.headers.get("cache-control"), /max-age=600/);
+});
+
+test("page, assets, 404 and 405", async () => {
+  const page = await get("/", stubFetch().fn);
+  assert.match(page.headers.get("content-type"), /text\/html/);
+  assert.match(page.headers.get("content-security-policy"), /script-src 'self'/);
+  assert.equal((await get("/nope", stubFetch().fn)).status, 404);
+  assert.equal((await get("/api/card", stubFetch().fn, "POST")).status, 405);
+});
+
+test("client ignores archive URLs outside the player's API path and foreign avatar hosts", async () => {
+  const {fn, calls} = stubFetch({...RAW, profile: {...RAW.profile, avatar: "https://evil.example/a.png"}}, ["https://evil.example/games"]);
+  const raw = await makeClient({fetchImpl: fn}).fetchPlayer("Tester");
+  assert.equal(raw.avatar, null);
+  assert.ok(calls.every(u => u.startsWith("https://api.chess.com/pub/player/tester")), calls.join("\n"));
+});
+
+test("generateCards writes one file per spec", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "cards-"));
+  const files = await generateCards({username: "Tester", specs: ["a.svg?card=profile&size=l", "b.svg?card=clock&size=s"], outDir: dir, fetchImpl: stubFetch().fn});
+  assert.deepEqual(files, ["a.svg", "b.svg"]);
+  assert.deepEqual((await readdir(dir)).sort(), ["a.svg", "b.svg"]);
+});
