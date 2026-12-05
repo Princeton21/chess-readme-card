@@ -1,13 +1,9 @@
-name = "chess-readme-card"
-main = "src/worker.js"
+name = "chess-readme-cards"
+# Cloudflare Pages; pages/_worker.js re-exports src/worker.js.
+pages_build_output_dir = "pages"
 compatibility_date = "2026-06-01"
 
 [vars]
 # chess.com asks for a recognisable User-Agent with contact details.
 USER_AGENT = "Promote/1.0 (+https://github.com/Princeton21/chess-readme-card)"
 
-# Per-IP limit on uncached card renders. See README "Rate limiting".
-[[ratelimits]]
-name = "LIMITER"
-namespace_id = "1001"
-simple = { limit = 30, period = 60 }
