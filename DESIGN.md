@@ -43,10 +43,10 @@ typography:
     fontFeature: "tnum"
   page-headline:
     fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Ubuntu, 'Helvetica Neue', Arial, sans-serif"
-    fontSize: "clamp(2.25rem, 5vw, 3.25rem)"
+    fontSize: "clamp(2.9rem,7.2vw,6rem)"
     fontWeight: 800
-    lineHeight: 1.05
-    letterSpacing: "-0.03em"
+    lineHeight: 0.98
+    letterSpacing: "-0.04em"
   page-body:
     fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Ubuntu, 'Helvetica Neue', Arial, sans-serif"
     fontSize: "16px"
@@ -115,6 +115,14 @@ System sans only: GitHub's image proxy blocks web fonts. Labels are 10.5px bold 
 
 ## Motion
 Rows rise in (0.6 s, expo ease-out) and the winning move slides once. `animations=false` removes keyframes; `prefers-reduced-motion` stops them. The static end state is the complete card.
+
+## Builder page
+The page behaves like a promotion: a pawn walks up the board and becomes a queen while your card loads, then you pick a card the way a chess program asks for a promotion piece.
+- **Parts:** top, hero, picker, stage, inspector, output, sets, craft. Each has its markup in `src/page/<name>.js` and its CSS and browser code in `pages/ui/<name>.{css,js}`. Shared tokens are in `pages/ui/base.css`, shared state in `pages/ui/store.js`.
+- **Live 3D:** `pages/ui/scene.js` draws the hero and the turnable king with WebGL2 and no library. The shapes come from the same lathe profiles as the sprites (`pages/ui/profiles.js`; copy any change to `PROFILES` in `scripts/render-pieces.py` across). `pages/img/queen.webp` and `king.webp` are stills from that renderer, for visitors without JavaScript or WebGL2 or with reduced motion. After changing the scene, export both again.
+- **Colour:** the picker and the sets band follow the chosen board. Move green stays the only accent; the yellow square is the board's own move highlight.
+- **Motion:** one authored moment, the promotion. Everything else is a short response to input. Reduced motion shows the finished queen.
+- **CSP:** no inline styles, scripts or handlers in the HTML, and user input only ever reaches the page as text.
 
 ## Do's and Don'ts
 - Do keep one 3D object per card and let it carry the message.

@@ -1,0 +1,54 @@
+/* The sheet uses GitHub's page colours, so it ignores the page scheme on purpose. */
+.stage{display:grid;gap:14px;align-content:start}
+.stage .stage-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.stage h3{font-size:var(--t-l);letter-spacing:-.02em;line-height:1.2}
+.stage .stage-size{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;flex:1 1 300px;max-width:420px;background:var(--well);border:1px solid var(--edge);border-radius:var(--r-lg)}
+.stage .stage-size label{position:relative;display:grid}
+.stage .stage-size input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.stage .stage-size span{display:grid;place-content:center;justify-items:center;min-height:48px;padding:4px 6px;border-radius:10px;font-size:var(--t-s);line-height:1.25;pointer-events:none;transition:background-color var(--fast) var(--out)}
+.stage .stage-size small{font-size:var(--t-xs);color:var(--sub);white-space:nowrap}
+@media (hover:hover){.stage .stage-size input:hover+span{background:var(--panel)}}
+.stage .stage-size input:active+span{transform:scale(.975)}
+.stage .stage-size input:checked+span{background:var(--ink);color:var(--bg)}
+.stage .stage-size input:checked+span small{color:inherit}
+.stage .stage-size input:focus-visible+span{outline:3px solid var(--g);outline-offset:2px}
+
+.stage .stage-sheet{--v:.5;--x:calc(22px + (100% - 44px) * var(--v));position:relative;display:grid;grid-template-columns:minmax(0,1fr);border-radius:var(--r-lg);box-shadow:var(--lift);isolation:isolate}
+.stage .stage-side{--paper:#ffffff;--text:#59636e;--line:#d1d9e0;--fill:#e6eaef;grid-area:1/1;container-type:inline-size;background:var(--paper);color:var(--text);border:1px solid var(--line);border-radius:var(--r-lg)}
+.stage .stage-side.is-dark{--paper:#0d1117;--text:#9198a1;--line:#3d444d;--fill:#262c36}
+.stage .paired .dark-side{clip-path:inset(0 0 0 var(--x))}
+.stage .stage-file{padding:12px clamp(12px,3cqw,28px);border-bottom:1px solid var(--line);font:600 var(--t-xs)/1.5 var(--mono)}
+/* Reserves the tallest of the three sizes at this width, so switching size never moves the page. */
+.stage .stage-doc{display:flex;flex-direction:column;gap:12px;padding:clamp(20px,3.5cqw,32px) clamp(12px,3cqw,28px);min-height:calc(max(min(215px,24cqw), min(195px,37cqw)) + 172px)}
+.stage .stage-bar{display:block;flex:none;width:100%;height:10px;border-radius:5px;background:var(--fill)}
+.stage .stage-bar.title{width:38%;height:18px;border-radius:6px;margin-bottom:4px}
+.stage .stage-bar:nth-child(2){width:72%}
+.stage .stage-bar.short{width:54%}
+.stage .stage-slot{display:flex;justify-content:center;padding:8px 0}
+.stage img{width:100%;max-width:var(--w);height:auto;transition:opacity var(--fast) var(--out)}
+.stage img:not([src]){visibility:hidden}
+.stage img.settle{animation:stage-settle .4s var(--out)}
+@keyframes stage-settle{from{opacity:.2;transform:translateY(10px) scale(.975)}}
+
+.stage .stage-range{position:absolute;inset:0;z-index:2;width:100%;height:100%;margin:0;appearance:none;background:none;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.stage .stage-range::-webkit-slider-runnable-track{height:100%}
+.stage .stage-range::-webkit-slider-thumb{appearance:none;width:44px;height:100%}
+.stage .stage-range::-moz-range-thumb{width:44px;height:200px;border:0;opacity:0}
+.stage .stage-cut{display:none;position:absolute;top:0;bottom:0;left:var(--x);z-index:1;width:2px;margin-left:-1px;background:#5f8f3a;pointer-events:none}
+.stage .paired .stage-cut{display:block}
+.stage .stage-cut span{position:absolute;left:-21px;bottom:14px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#5f8f3a;color:#fff;transition:transform var(--fast) var(--out)}
+.stage .stage-range:active+.stage-cut span{transform:scale(1.08)}
+.stage .stage-range:focus-visible+.stage-cut span{outline:3px solid #5f8f3a;outline-offset:3px}
+
+.stage .stage-busy{position:absolute;top:0;left:var(--r-lg);right:var(--r-lg);z-index:3;height:3px;overflow:hidden;visibility:hidden;pointer-events:none}
+.stage .stage-busy::after{content:"";display:block;width:35%;height:100%;background:#5f8f3a;animation:stage-run 1s var(--out) infinite}
+@keyframes stage-run{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
+.stage .stage-sheet:has(.stage-side[aria-busy]:not([hidden])) .stage-busy{visibility:visible}
+.stage .stage-side[aria-busy] img{opacity:.55}
+@media (prefers-reduced-motion:reduce){.stage .stage-busy::after{width:100%;animation:none}.stage img.settle{animation:none}}
+.stage .stage-fail{display:none;position:absolute;inset:0;z-index:4;margin:auto;width:max-content;max-width:calc(100% - 24px);height:max-content;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;padding:16px 18px;background:var(--panel);color:var(--ink);border:2px solid var(--red);border-radius:var(--r);box-shadow:var(--lift);font-size:var(--t-s);text-align:center}
+.stage .stage-sheet:has(.stage-side[data-failed]:not([hidden])) .stage-fail{display:flex}
+
+.stage .stage-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 20px;font-size:var(--t-s);color:var(--sub)}
+.stage .stage-foot p{max-width:65ch}
+.stage .stage-foot a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-weight:700}

@@ -68,7 +68,7 @@ export async function show(img, url) {
 /** Is this a real player? "ok", "missing" (chess.com has no such name) or "down". */
 export async function probe(username) {
   try {
-    const r = await fetch(cardUrl({username, card: "profile", size: "m"}));
+    const r = await fetch(cardUrl({username, card: "profile", size: "m"}), {signal: AbortSignal.timeout(15000)});
     return r.headers.get("X-Card-Status") || "down";
   } catch { return "down"; }
 }

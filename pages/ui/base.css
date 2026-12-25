@@ -44,5 +44,6 @@ a{color:inherit;text-decoration-color:var(--g);text-decoration-thickness:2px;tex
 .studio{outline:0;max-width:var(--wide);margin:0 auto;padding:clamp(48px,8vw,112px) var(--gut);display:grid;gap:clamp(20px,2.2vw,32px);grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "picker" "stage" "inspector" "output"}
 .studio-h{grid-area:head}.picker{grid-area:picker}.stage{grid-area:stage}.inspector{grid-area:inspector}.output{grid-area:output}
 @media (min-width:760px){.studio{grid-template-columns:112px minmax(0,1fr);grid-template-areas:"head head" "picker stage" "inspector inspector" "output output"}}
-@media (min-width:1180px){.studio{grid-template-columns:132px minmax(0,1fr) 300px;grid-template-areas:"head head head" "picker stage inspector" "output output output";align-items:start}}
+@media (min-width:1180px){.studio{grid-template-columns:132px minmax(0,1fr) 300px;grid-template-areas:"head head head" "picker stage inspector" "picker output inspector";grid-template-rows:auto auto 1fr;align-items:start}}
+@media (min-width:1180px) and (min-height:860px){.picker,.inspector{position:sticky;top:20px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,::before,::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}

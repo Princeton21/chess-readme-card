@@ -1,0 +1,34 @@
+/* Squares and pieces look the same in both schemes, so the inks on them are fixed.
+   #15140F is AA on every light, dark and highlight square of all three boards (4.7:1 at worst). */
+.picker-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:396px;margin:0 auto;border-radius:var(--r);box-shadow:0 0 0 1px var(--edge),var(--lift)}
+.picker-sq{position:relative;aspect-ratio:1;background:var(--sq-l);color:#15140F;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.picker-sq:nth-child(even){background:var(--sq-d)}
+.picker-sq:has(:checked){background:var(--sq-hl)}
+.picker-sq:first-child{border-top-left-radius:var(--r)}
+.picker-sq:nth-child(3){border-top-right-radius:var(--r)}
+.picker-sq:nth-child(4){border-bottom-left-radius:var(--r)}
+.picker-sq:last-child{border-bottom-right-radius:var(--r)}
+/* contact shadow, offset away from the light */
+.picker-sq::before{content:"";position:absolute;left:30%;top:64%;width:50%;height:14%;border-radius:50%;background:rgb(0 0 0/.3);filter:blur(3px)}
+/* base centre (SPRITE_META .5, .8705) sits at 50% across, 70% down */
+.picker img{position:absolute;left:14%;top:-24%;width:72%;height:auto;pointer-events:none;transition:transform var(--fast) var(--out)}
+.picker span{position:absolute;inset:auto 0 6px;text-align:center;font-size:var(--t-xs);font-weight:700;line-height:1.2;letter-spacing:-.02em;white-space:nowrap}
+/* selected: an inner frame, so it does not rest on colour alone */
+.picker-sq:has(:checked)::after{content:"";position:absolute;inset:3px;border:2px solid #15140F;border-radius:5px;pointer-events:none}
+.picker-sq:has(:focus-visible)::after{content:"";position:absolute;inset:0;border:3px solid #15140F;border-radius:inherit;box-shadow:inset 0 0 0 2px #fff;pointer-events:none}
+.picker-sq:active img{transform:translateY(2px)}
+.picker :checked~img{animation:picker-lift .36s var(--out)}
+.picker-sq:has(:checked)::before{animation:picker-shade .36s var(--out)}
+@keyframes picker-lift{45%{transform:translateY(-12%)}}
+@keyframes picker-shade{45%{transform:scale(.75);opacity:.5}}
+@media (hover:hover){.picker-sq:hover:not(:active) :not(:checked)~img{transform:translateY(-4%)}}
+/* all six share one cell, so the tallest reserves the height */
+.picker-about{display:grid;margin-top:12px;font-size:var(--t-xs);line-height:1.4;color:var(--sub);text-align:center}
+.picker-about p{grid-area:1/1;visibility:hidden}
+.picker-about .picker-on{visibility:visible}
+@media (min-width:760px){
+  .picker-board{grid-template-columns:minmax(0,1fr)}
+  .picker-sq:first-child{border-radius:var(--r) var(--r) 0 0}
+  .picker-sq:nth-child(3),.picker-sq:nth-child(4){border-radius:0}
+  .picker-sq:last-child{border-radius:0 0 var(--r) var(--r)}
+}
