@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {mkdtemp, readdir} from "node:fs/promises";
+import {access, mkdtemp, readdir} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {handle} from "../src/worker.js";
@@ -34,6 +34,7 @@ test("errors come back as short-lived SVG cards", async () => {
   assert.match(await bad.text(), /Invalid chess.com username/);
   const missing = await get("/api/card?username=Nobody", stubFetch().fn);
   assert.match(await missing.text(), /No chess.com player called Nobody/);
+  assert.equal(missing.headers.get("x-card-status"), "missing");
   assert.match(missing.headers.get("cache-control"), /max-age=600/);
 });
 
@@ -41,8 +42,22 @@ test("page, assets, 404 and 405", async () => {
   const page = await get("/", stubFetch().fn);
   assert.match(page.headers.get("content-type"), /text\/html/);
   assert.match(page.headers.get("content-security-policy"), /script-src 'self'/);
+  const html = await page.text();
+  assert.doesNotMatch(html, /<style|\sstyle=|\son[a-z]+=|<script(?![^>]*src=)/, "inline code would be blocked by the page CSP");
+  const files = [...html.matchAll(/(?:href|src)="\/((?:ui|img)\/[^"]+)"/g)].map(m => m[1]);
+  assert.ok(files.length > 10);
+  await Promise.all(files.map(f => access(new URL(`../pages/${f}`, import.meta.url))));
   assert.equal((await get("/nope", stubFetch().fn)).status, 404);
   assert.equal((await get("/api/card", stubFetch().fn, "POST")).status, 405);
+});
+
+test("static files get the security headers, and only allow-listed paths reach them", async () => {
+  const seen = [], env = {ASSETS: {fetch: async r => { seen.push(new URL(r.url).pathname); return new Response("x"); }}};
+  const at = path => handle(new Request(`https://cards.test${path}`), env, undefined, stubFetch().fn, NOW);
+  assert.equal((await at("/ui/base.css")).headers.get("x-content-type-options"), "nosniff");
+  assert.equal((await at("/_worker.js")).status, 404);
+  assert.equal((await at("/ui/%2e%2e%2fsecret.js")).status, 404);
+  assert.deepEqual(seen, ["/ui/base.css"]);
 });
 
 test("client ignores archive URLs outside the player's API path and foreign avatar hosts", async () => {
